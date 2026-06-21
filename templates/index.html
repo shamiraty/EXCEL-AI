@@ -1,0 +1,1433 @@
+<!DOCTYPE html>
+<html lang="sw">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>SoftRiver BI — Business Intelligence Platform</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet"/>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet"/>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+  <style>
+    :root {
+      --bg-deep: #0a0e1a;
+      --bg-panel: #0f1628;
+      --bg-card: #141d35;
+      --bg-input: #1a2340;
+      --accent: #4f8ef7;
+      --accent-glow: rgba(79,142,247,0.15);
+      --accent-2: #7c3aed;
+      --success: #22c55e;
+      --warning: #f59e0b;
+      --danger: #ef4444;
+      --text-primary: #f0f4ff;
+      --text-secondary: #8b9cbd;
+      --text-muted: #4a5568;
+      --border: rgba(79,142,247,0.12);
+      --border-hover: rgba(79,142,247,0.35);
+      --radius: 14px;
+      --radius-sm: 8px;
+    }
+    /* Light theme override — default stays dark (the :root above), this only
+       applies when the user explicitly switches via the toggle. */
+    body.light-theme {
+      --bg-deep: #f5f7fb;
+      --bg-panel: #ffffff;
+      --bg-card: #ffffff;
+      --bg-input: #f0f3fa;
+      --accent: #3b6fe0;
+      --accent-glow: rgba(59,111,224,0.10);
+      --accent-2: #6d28d9;
+      --success: #16a34a;
+      --warning: #d97706;
+      --danger: #dc2626;
+      --text-primary: #131a2c;
+      --text-secondary: #51607e;
+      --text-muted: #8a93ab;
+      --border: rgba(59,111,224,0.16);
+      --border-hover: rgba(59,111,224,0.4);
+    }
+    /* Theme toggle switch */
+    .theme-toggle {
+      display: flex; align-items: center; gap: 7px;
+      cursor: pointer; user-select: none;
+    }
+    .theme-toggle-track {
+      position: relative; width: 42px; height: 22px;
+      background: var(--bg-input); border: 1px solid var(--border);
+      border-radius: 20px; transition: background 0.2s, border-color 0.2s;
+      flex-shrink: 0;
+    }
+    .theme-toggle-thumb {
+      position: absolute; top: 2px; left: 2px;
+      width: 16px; height: 16px; border-radius: 50%;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      display: grid; place-items: center; font-size: 9px; color: white;
+      transition: transform 0.25s cubic-bezier(.4,0,.2,1);
+    }
+    body.light-theme .theme-toggle-thumb { transform: translateX(20px); }
+    .theme-toggle-label { font-size: 0.7rem; color: var(--text-muted); }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Inter', sans-serif;
+      background: var(--bg-deep);
+      color: var(--text-primary);
+      height: 100vh;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* ── TOP BAR ── */
+    .topbar {
+      background: var(--bg-panel);
+      border-bottom: 1px solid var(--border);
+      padding: 0 24px;
+      height: 58px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-shrink: 0;
+    }
+    .logo { display: flex; align-items: center; gap: 10px; }
+    .logo-icon {
+      width: 34px; height: 34px; border-radius: 8px;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      display: grid; place-items: center; font-size: 17px;
+    }
+    .logo-texts { display: flex; flex-direction: column; line-height: 1.15; }
+    .logo-main { font-weight: 700; font-size: 1rem; letter-spacing: -0.3px; }
+    .logo-sub { font-size: 0.65rem; color: var(--text-muted); font-weight: 400; letter-spacing: 0.06em; text-transform: uppercase; }
+    .topbar-right { display: flex; align-items: center; gap: 12px; }
+    .pill-badge {
+      padding: 4px 10px; border-radius: 20px; font-size: 0.72rem; font-weight: 500;
+      background: var(--accent-glow); color: var(--accent); border: 1px solid var(--border);
+    }
+    .pill-badge.green { background: rgba(34,197,94,0.1); color: var(--success); border-color: rgba(34,197,94,0.2); }
+
+    /* ── MAIN LAYOUT ── */
+    .main-layout { display: flex; flex: 1; overflow: hidden; }
+
+    /* ── SIDEBAR ── */
+    .sidebar {
+      width: 290px; flex-shrink: 0;
+      background: var(--bg-panel);
+      border-right: 1px solid var(--border);
+      display: flex; flex-direction: column;
+      overflow: hidden;
+    }
+    .sidebar-top { padding: 16px; border-bottom: 1px solid var(--border); flex-shrink: 0; }
+    .sidebar-scrollable { flex: 1; overflow-y: auto; padding: 14px 16px; }
+    .sidebar-scrollable::-webkit-scrollbar { width: 3px; }
+    .sidebar-scrollable::-webkit-scrollbar-thumb { background: var(--border); }
+    .sidebar-footer { padding: 12px 16px; border-top: 1px solid var(--border); flex-shrink: 0; }
+
+    .sidebar-section-label {
+      font-size: 0.67rem; font-weight: 600; letter-spacing: 0.08em;
+      text-transform: uppercase; color: var(--text-muted); margin-bottom: 8px;
+    }
+
+    /* Upload Zone */
+    .upload-zone {
+      border: 1.5px dashed var(--border-hover);
+      border-radius: var(--radius);
+      padding: 16px 12px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.2s;
+      background: var(--bg-card);
+      position: relative;
+    }
+    .upload-zone:hover, .upload-zone.drag-over {
+      border-color: var(--accent); background: var(--accent-glow);
+    }
+    .upload-zone input[type=file] {
+      position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%;
+    }
+    .upload-icon { font-size: 24px; color: var(--accent); margin-bottom: 6px; }
+    .upload-text { font-size: 0.78rem; color: var(--text-secondary); line-height: 1.4; }
+    .upload-formats { font-size: 0.67rem; color: var(--text-muted); margin-top: 3px; }
+
+    /* File info */
+    .file-info {
+      background: var(--bg-card); border: 1px solid rgba(34,197,94,0.2);
+      border-radius: var(--radius-sm); padding: 10px 12px; display: none;
+    }
+    .file-info.show { display: block; }
+    .file-name {
+      font-size: 0.8rem; font-weight: 600; color: var(--text-primary);
+      display: flex; align-items: center; gap: 6px; word-break: break-all;
+    }
+
+    /* Sheet search */
+    .sheet-search {
+      position: relative; margin-bottom: 10px;
+    }
+    .sheet-search input {
+      width: 100%; background: var(--bg-input); border: 1px solid var(--border);
+      border-radius: var(--radius-sm); color: var(--text-primary);
+      font-size: 0.78rem; padding: 7px 32px 7px 10px;
+      font-family: inherit; outline: none;
+    }
+    .sheet-search input:focus { border-color: var(--accent); }
+    .sheet-search input::placeholder { color: var(--text-muted); }
+    .sheet-search .search-icon {
+      position: absolute; right: 9px; top: 50%; transform: translateY(-50%);
+      color: var(--text-muted); font-size: 13px; pointer-events: none;
+    }
+
+    /* Sheet items */
+    .sheet-item {
+      background: var(--bg-card); border: 1px solid var(--border);
+      border-radius: var(--radius-sm); padding: 9px 11px; margin-bottom: 6px;
+      cursor: pointer; transition: all 0.15s;
+    }
+    .sheet-item:hover { border-color: var(--border-hover); background: var(--accent-glow); }
+    .sheet-item.active { border-color: var(--accent); background: var(--accent-glow); }
+    .sheet-name { font-size: 0.8rem; font-weight: 500; color: var(--accent); display: flex; align-items: center; gap: 6px; }
+    .sheet-meta { font-size: 0.7rem; color: var(--text-muted); margin-top: 3px; }
+    .sheet-cols { font-size: 0.67rem; color: var(--text-muted); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    /* Quick questions */
+    .quick-btn {
+      display: block; width: 100%;
+      background: var(--bg-card); border: 1px solid var(--border);
+      border-radius: var(--radius-sm); color: var(--text-secondary);
+      padding: 7px 10px; font-size: 0.76rem;
+      text-align: left; cursor: pointer; transition: all 0.15s;
+      margin-bottom: 5px; font-family: inherit;
+    }
+    .quick-btn:hover { background: var(--accent-glow); color: var(--accent); border-color: var(--border-hover); }
+
+    /* Clear btn */
+    .clear-btn {
+      background: transparent; border: 1px solid var(--border);
+      color: var(--text-muted); border-radius: var(--radius-sm);
+      padding: 7px 12px; font-size: 0.76rem; cursor: pointer;
+      width: 100%; font-family: inherit; transition: all 0.15s;
+    }
+    .clear-btn:hover { border-color: var(--danger); color: var(--danger); }
+
+    /* ── SHEET MODAL OVERLAY ── */
+    .sheet-modal-overlay {
+      display: none; position: fixed; inset: 0;
+      background: rgba(0,0,0,0.6); z-index: 8000;
+      align-items: center; justify-content: center;
+    }
+    .sheet-modal-overlay.show { display: flex; }
+    .sheet-modal {
+      background: var(--bg-panel); border: 1px solid var(--border);
+      border-radius: var(--radius); width: 90%; max-width: 900px; max-height: 90vh;
+      display: flex; flex-direction: column; overflow: hidden;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.6);
+    }
+    .sheet-modal-header {
+      padding: 16px 20px; border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between; flex-shrink: 0;
+    }
+    .sheet-modal-title { font-weight: 600; font-size: 0.95rem; display: flex; align-items: center; gap: 8px; }
+    .sheet-modal-header-actions { display: flex; align-items: center; gap: 6px; }
+    .sheet-modal-expand {
+      background: none; border: 1px solid var(--border); border-radius: 6px;
+      color: var(--text-muted); font-size: 14px; cursor: pointer; line-height: 1;
+      padding: 5px 8px; transition: all 0.15s;
+    }
+    .sheet-modal-expand:hover { color: var(--accent); border-color: var(--border-hover); }
+    .sheet-modal-overlay.expanded .sheet-modal { width: 98vw; max-width: 98vw; height: 95vh; max-height: 95vh; }
+    .sheet-modal-close {
+      background: none; border: none; color: var(--text-muted);
+      font-size: 20px; cursor: pointer; line-height: 1; padding: 0;
+    }
+    .sheet-modal-close:hover { color: var(--text-primary); }
+    .sheet-modal-body { flex: 1; overflow: auto; padding: 16px 20px; }
+    .sheet-modal-toolbar {
+      display: flex; align-items: center; gap: 10px; margin-bottom: 10px; flex-wrap: wrap;
+    }
+    .row-search { position: relative; flex: 1; min-width: 180px; }
+    .row-search input {
+      width: 100%; background: var(--bg-input); border: 1px solid var(--border);
+      border-radius: var(--radius-sm); color: var(--text-primary);
+      font-size: 0.78rem; padding: 7px 32px 7px 10px;
+      font-family: inherit; outline: none;
+    }
+    .row-search input:focus { border-color: var(--accent); }
+    .row-search input::placeholder { color: var(--text-muted); }
+    .row-search .search-icon {
+      position: absolute; right: 9px; top: 50%; transform: translateY(-50%);
+      color: var(--text-muted); font-size: 13px; pointer-events: none;
+    }
+    .add-row-btn {
+      background: var(--bg-card); border: 1px solid var(--border-hover);
+      border-radius: var(--radius-sm); color: var(--accent);
+      padding: 7px 12px; font-size: 0.76rem; cursor: pointer;
+      white-space: nowrap; font-family: inherit; transition: all 0.15s;
+      display: flex; align-items: center; gap: 5px; flex-shrink: 0;
+    }
+    .add-row-btn:hover { background: var(--accent-glow); }
+    .preview-table td.editing { padding: 3px 6px; }
+    .preview-table td.editing input {
+      width: 100%; background: var(--bg-input); border: 1px solid var(--accent);
+      border-radius: 4px; color: var(--text-primary); font-family: inherit;
+      font-size: 0.78rem; padding: 4px 6px; outline: none;
+    }
+    .row-edit-actions { display: flex; gap: 4px; white-space: nowrap; }
+    .row-edit-btn {
+      background: var(--bg-input); border: 1px solid var(--border);
+      border-radius: 5px; padding: 3px 7px; font-size: 0.7rem; cursor: pointer;
+      color: var(--text-muted); font-family: inherit; transition: all 0.15s;
+    }
+    .row-edit-btn.save { color: var(--success); border-color: rgba(34,197,94,0.3); }
+    .row-edit-btn.save:hover { background: rgba(34,197,94,0.1); }
+    .row-edit-btn.cancel:hover { color: var(--danger); border-color: rgba(239,68,68,0.3); }
+    .preview-table tr.editing-row td { background: var(--accent-glow); }
+    .preview-table tr.new-row td { background: rgba(34,197,94,0.06); }
+    .row-hint { font-size: 0.67rem; color: var(--text-muted); margin-top: 8px; text-align: center; }
+    .sheet-modal-footer {
+      padding: 12px 20px; border-top: 1px solid var(--border);
+      display: flex; gap: 10px; flex-shrink: 0;
+    }
+    .sheet-modal-footer textarea {
+      flex: 1; background: var(--bg-input); border: 1.5px solid var(--border);
+      border-radius: var(--radius-sm); color: var(--text-primary);
+      font-family: inherit; font-size: 0.85rem; padding: 9px 12px;
+      resize: none; outline: none; line-height: 1.5;
+    }
+    .sheet-modal-footer textarea:focus { border-color: var(--accent); }
+    .sheet-modal-footer textarea::placeholder { color: var(--text-muted); }
+    .sheet-modal-send {
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      border: none; border-radius: var(--radius-sm);
+      width: 40px; height: 40px; flex-shrink: 0;
+      display: grid; place-items: center; cursor: pointer;
+      color: white; font-size: 15px; transition: all 0.15s; align-self: flex-end;
+    }
+    .sheet-modal-send:hover { opacity: 0.85; }
+
+    /* Preview table inside modal */
+    .preview-table-wrap { overflow-x: auto; border-radius: var(--radius-sm); border: 1px solid var(--border); margin-bottom: 12px; }
+    .preview-table { width: 100%; border-collapse: collapse; font-size: 0.78rem; font-family: 'JetBrains Mono', monospace; }
+    .preview-table th {
+      background: var(--bg-input); color: var(--accent);
+      padding: 8px 12px; text-align: left; font-size: 0.7rem; font-weight: 600;
+      letter-spacing: 0.05em; text-transform: uppercase;
+      border-bottom: 1px solid var(--border); white-space: nowrap;
+    }
+    .preview-table td {
+      padding: 7px 12px; border-bottom: 1px solid rgba(79,142,247,0.06);
+      color: var(--text-secondary); white-space: nowrap;
+    }
+    .preview-table tr:last-child td { border-bottom: none; }
+    .preview-table tr:hover td { background: var(--accent-glow); color: var(--text-primary); }
+
+    /* ── CHAT AREA ── */
+    .chat-area { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+    .messages-container {
+      flex: 1; overflow-y: auto; padding: 24px;
+      display: flex; flex-direction: column; gap: 20px;
+      scroll-behavior: smooth;
+    }
+    .messages-container::-webkit-scrollbar { width: 4px; }
+    .messages-container::-webkit-scrollbar-track { background: transparent; }
+    .messages-container::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+
+    /* Welcome state */
+    .welcome-state {
+      display: flex; flex-direction: column; align-items: center;
+      justify-content: center; flex: 1; text-align: center;
+      gap: 12px; padding: 40px;
+    }
+    .welcome-icon { font-size: 52px; margin-bottom: 4px; }
+    .welcome-title { font-size: 1.5rem; font-weight: 700; letter-spacing: -0.5px; }
+    .welcome-sub { color: var(--text-secondary); font-size: 0.9rem; max-width: 380px; line-height: 1.65; }
+
+    /* Messages */
+    .message { display: flex; gap: 12px; max-width: 100%; }
+    .message.user { flex-direction: row-reverse; }
+    .msg-avatar {
+      width: 34px; height: 34px; border-radius: 50%;
+      display: grid; place-items: center; font-size: 15px; flex-shrink: 0;
+      background: var(--bg-card); border: 1px solid var(--border);
+    }
+    .message.user .msg-avatar {
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      border: none; color: white;
+    }
+    .msg-content { flex: 1; max-width: calc(100% - 50px); }
+    .msg-bubble {
+      padding: 14px 18px; border-radius: var(--radius);
+      font-size: 0.88rem; line-height: 1.65;
+    }
+    .message.user .msg-bubble {
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: white; border-bottom-right-radius: 4px;
+      margin-left: auto; max-width: fit-content;
+    }
+    .message.assistant .msg-bubble {
+      background: var(--bg-card); border: 1px solid var(--border);
+      border-bottom-left-radius: 4px;
+    }
+
+    /* Message actions (per-message) */
+    .msg-actions {
+      display: flex; gap: 6px; margin-top: 6px; opacity: 0;
+      transition: opacity 0.15s;
+    }
+    .message:hover .msg-actions { opacity: 1; }
+    .msg-action-btn {
+      background: var(--bg-input); border: 1px solid var(--border);
+      border-radius: 6px; color: var(--text-muted);
+      padding: 3px 8px; font-size: 0.7rem; cursor: pointer;
+      display: flex; align-items: center; gap: 4px;
+      font-family: inherit; transition: all 0.15s;
+    }
+    .msg-action-btn:hover { color: var(--accent); border-color: var(--border-hover); }
+    .msg-action-btn.danger:hover { color: var(--danger); border-color: rgba(239,68,68,0.4); }
+
+    /* Reply indicator */
+    .reply-indicator {
+      background: var(--bg-input); border-left: 3px solid var(--accent);
+      border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+      padding: 6px 10px; margin-bottom: 8px; font-size: 0.78rem;
+      color: var(--text-secondary); max-width: 100%;
+      overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
+    }
+
+    /* Table output */
+    .output-table-wrapper {
+      overflow-x: auto; margin-top: 4px;
+      border-radius: var(--radius-sm); border: 1px solid var(--border);
+    }
+    .output-table {
+      width: 100%; border-collapse: collapse; font-size: 0.82rem;
+      font-family: 'JetBrains Mono', monospace;
+    }
+    .output-table th {
+      background: var(--bg-input); color: var(--accent);
+      padding: 10px 14px; text-align: left; font-size: 0.72rem; font-weight: 600;
+      letter-spacing: 0.05em; text-transform: uppercase;
+      border-bottom: 1px solid var(--border); white-space: nowrap;
+    }
+    .output-table td {
+      padding: 9px 14px; border-bottom: 1px solid rgba(79,142,247,0.06);
+      color: var(--text-secondary); white-space: nowrap;
+    }
+    .output-table tr:last-child td { border-bottom: none; }
+    .output-table tr:hover td { background: var(--accent-glow); color: var(--text-primary); }
+
+    /* Stats */
+    .stats-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(155px, 1fr)); gap: 10px; margin-top: 4px; }
+    .stat-card {
+      background: var(--bg-input); border: 1px solid var(--border);
+      border-radius: var(--radius-sm); padding: 14px; text-align: center;
+    }
+    .stat-label { font-size: 0.7rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em; }
+    .stat-value { font-size: 1.3rem; font-weight: 700; color: var(--accent); margin: 4px 0; font-family: 'JetBrains Mono', monospace; }
+    .stat-desc { font-size: 0.72rem; color: var(--text-secondary); }
+
+    /* Chart */
+    .chart-wrapper {
+      position: relative; margin-top: 8px;
+      background: var(--bg-input); border: 1px solid var(--border);
+      border-radius: var(--radius-sm); padding: 16px; max-height: 320px;
+    }
+
+    /* Summary */
+    .output-summary {
+      margin-top: 10px; padding: 10px 14px;
+      background: rgba(79,142,247,0.06);
+      border-left: 3px solid var(--accent);
+      border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+      font-size: 0.82rem; color: var(--text-secondary); line-height: 1.5;
+    }
+
+    /* Text content */
+    .text-content { font-size: 0.88rem; line-height: 1.7; color: var(--text-secondary); }
+    .text-content strong { color: var(--text-primary); }
+    .text-content ul { padding-left: 20px; margin: 8px 0; }
+    .text-content li { margin-bottom: 4px; }
+
+    /* Typing */
+    .typing-indicator { display: flex; align-items: center; gap: 5px; padding: 12px 16px; }
+    .typing-dot {
+      width: 7px; height: 7px; background: var(--accent);
+      border-radius: 50%; animation: bounce 1.2s infinite;
+    }
+    .typing-dot:nth-child(2) { animation-delay: 0.2s; }
+    .typing-dot:nth-child(3) { animation-delay: 0.4s; }
+    @keyframes bounce {
+      0%, 60%, 100% { transform: translateY(0); opacity: 0.5; }
+      30% { transform: translateY(-8px); opacity: 1; }
+    }
+
+    /* ── INPUT BAR ── */
+    .input-bar {
+      padding: 14px 24px;
+      background: var(--bg-panel);
+      border-top: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+    .input-top-bar {
+      display: flex; align-items: center; gap: 8px; margin-bottom: 8px;
+    }
+    .reply-banner {
+      display: none; flex: 1;
+      background: var(--bg-input); border: 1px solid var(--border);
+      border-radius: var(--radius-sm); padding: 5px 10px;
+      font-size: 0.76rem; color: var(--text-secondary);
+      align-items: center; gap: 8px; overflow: hidden;
+    }
+    .reply-banner.show { display: flex; }
+    .reply-banner-text { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .reply-banner-close {
+      background: none; border: none; color: var(--text-muted);
+      cursor: pointer; font-size: 14px; flex-shrink: 0; padding: 0;
+    }
+    .reply-banner-close:hover { color: var(--danger); }
+    .input-wrapper {
+      display: flex; gap: 10px; align-items: flex-end;
+      background: var(--bg-input); border: 1.5px solid var(--border);
+      border-radius: var(--radius); padding: 10px 14px;
+      transition: border-color 0.2s;
+    }
+    .input-wrapper:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-glow); }
+    #chatInput {
+      flex: 1; background: transparent; border: none; outline: none;
+      color: var(--text-primary); font-size: 0.9rem; font-family: inherit;
+      resize: none; min-height: 24px; max-height: 120px; line-height: 1.5;
+    }
+    #chatInput::placeholder { color: var(--text-muted); }
+    .send-btn {
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      border: none; border-radius: 8px;
+      width: 36px; height: 36px; flex-shrink: 0;
+      display: grid; place-items: center; cursor: pointer;
+      color: white; font-size: 15px; transition: all 0.15s;
+    }
+    .send-btn:hover { transform: scale(1.05); opacity: 0.9; }
+    .send-btn:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+    .input-hint { font-size: 0.68rem; color: var(--text-muted); margin-top: 7px; text-align: center; }
+
+    /* Upload progress */
+    .upload-progress {
+      position: fixed; top: 70px; right: 20px; z-index: 9999;
+      background: var(--bg-card); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 16px 20px;
+      min-width: 240px; display: none; box-shadow: 0 8px 32px rgba(0,0,0,0.4);
+    }
+    .upload-progress.show { display: block; }
+    .progress-label { font-size: 0.8rem; color: var(--text-secondary); margin-bottom: 8px; }
+    .progress-bar-wrapper { height: 4px; background: var(--bg-input); border-radius: 4px; overflow: hidden; }
+    .progress-bar-fill {
+      height: 100%; background: linear-gradient(90deg, var(--accent), var(--accent-2));
+      border-radius: 4px; animation: shimmer 1.5s infinite;
+    }
+    @keyframes shimmer { 0% { width: 20%; } 50% { width: 80%; } 100% { width: 95%; } }
+
+    /* Toast */
+    .toast-container { position: fixed; top: 70px; right: 20px; z-index: 10000; }
+
+    /* Responsive */
+    @media (max-width: 768px) {
+      .sidebar { width: 100%; height: auto; max-height: 220px; }
+      .main-layout { flex-direction: column; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- TOP BAR -->
+<div class="topbar">
+  <div class="logo">
+    <div class="logo-icon">📊</div>
+    <div class="logo-texts">
+      <div class="logo-main">SoftRiver BI</div>
+      <div class="logo-sub">SoftRiver Consultancy &amp; Technologies Ltd</div>
+    </div>
+  </div>
+  <div class="topbar-right">
+    <div class="theme-toggle" id="themeToggle" onclick="toggleTheme()" title="Badilisha mwonekano (Dark/Light)">
+      <i class="bi bi-moon-stars-fill" style="font-size:12px;color:var(--text-muted)"></i>
+      <div class="theme-toggle-track"><div class="theme-toggle-thumb"></div></div>
+      <i class="bi bi-sun-fill" style="font-size:12px;color:var(--text-muted)"></i>
+    </div>
+    <span class="pill-badge" id="modelBadge">GPT-4.1 Mini</span>
+    <span class="pill-badge green" id="statusBadge">Tayari</span>
+  </div>
+</div>
+
+<!-- MAIN -->
+<div class="main-layout">
+
+  <!-- SIDEBAR -->
+  <div class="sidebar">
+    <div class="sidebar-top">
+      <!-- Upload -->
+      <div class="sidebar-section-label" style="margin-bottom:8px">Pakia Faili</div>
+      <div class="upload-zone" id="uploadZone">
+        <input type="file" id="fileInput" accept=".xlsx,.xls,.csv"/>
+        <div class="upload-icon">📂</div>
+        <div class="upload-text">Bonyeza au buruta faili hapa</div>
+        <div class="upload-formats">.xlsx &nbsp;·&nbsp; .xls &nbsp;·&nbsp; .csv</div>
+      </div>
+      <!-- File info -->
+      <div class="file-info mt-2" id="fileInfo">
+        <div class="file-name"><i class="bi bi-file-earmark-spreadsheet text-success"></i> <span id="fileName"></span></div>
+        <div class="sheet-meta mt-1" id="fileSheets"></div>
+      </div>
+    </div>
+
+    <div class="sidebar-scrollable">
+      <!-- Sheets section -->
+      <div id="sheetsSection" style="display:none">
+        <div class="sidebar-section-label">Sheets <span id="sheetCount" style="color:var(--accent)"></span></div>
+        <div class="sheet-search">
+          <input type="text" id="sheetSearch" placeholder="Tafuta sheet..." oninput="filterSheets()"/>
+          <i class="bi bi-search search-icon"></i>
+        </div>
+        <div id="sheetsList"></div>
+      </div>
+
+      <!-- Quick questions -->
+      <div id="quickSection" style="display:none; margin-top:12px;">
+        <div class="sidebar-section-label">Maswali ya Haraka</div>
+        <button class="quick-btn" onclick="sendQuick('Nionyeshe muhtasari wa data yote')">📋 Muhtasari wa data</button>
+        <button class="quick-btn" onclick="sendQuick('Ni safu wima zipi zipo kwenye faili hili?')">🔍 Orodhesha safu wima</button>
+        <button class="quick-btn" onclick="sendQuick('Nionyeshe takwimu kuu (min, max, wastani) za nambari zote')">📊 Takwimu kuu</button>
+        <button class="quick-btn" onclick="sendQuick(\'Je kuna data iliyopotea (missing values) kwenye faili hili?\')">⚠️ Data iliyopotea</button>
+        <button class="quick-btn" onclick="sendQuick('Nionyeshe grafu ya usambazaji wa data')">📈 Grafu ya data</button>
+      </div>
+    </div>
+
+    <div class="sidebar-footer" id="clearSection" style="display:none">
+      <button class="clear-btn" onclick="clearChat()">
+        <i class="bi bi-arrow-counterclockwise"></i> Futa mazungumzo yote
+      </button>
+    </div>
+  </div>
+
+  <!-- CHAT -->
+  <div class="chat-area">
+    <div class="messages-container" id="messagesContainer">
+      <div class="welcome-state" id="welcomeState">
+        <div class="welcome-icon">📊</div>
+        <div class="welcome-title">SoftRiver Business Intelligence</div>
+        <div class="welcome-sub">Pakia faili lako la Excel au CSV, kisha uliza swali lolote. Nitakusaidia kuchambua data, kutengeneza grafu, na kutoa maarifa ya biashara.</div>
+      </div>
+    </div>
+
+    <!-- Input -->
+    <div class="input-bar">
+      <div class="input-top-bar">
+        <div class="reply-banner" id="replyBanner">
+          <i class="bi bi-reply-fill" style="color:var(--accent);flex-shrink:0"></i>
+          <span class="reply-banner-text" id="replyBannerText"></span>
+          <button class="reply-banner-close" onclick="cancelReply()"><i class="bi bi-x"></i></button>
+        </div>
+      </div>
+      <div class="input-wrapper">
+        <textarea id="chatInput" placeholder="Uliza swali lolote kuhusu data yako..." rows="1" disabled></textarea>
+        <button class="send-btn" id="sendBtn" onclick="sendMessage()" disabled>
+          <i class="bi bi-send-fill"></i>
+        </button>
+      </div>
+      <div class="input-hint">Enter kutuma &nbsp;·&nbsp; Shift+Enter mstari mpya</div>
+    </div>
+  </div>
+</div>
+
+<!-- Sheet Modal -->
+<div class="sheet-modal-overlay" id="sheetModal">
+  <div class="sheet-modal">
+    <div class="sheet-modal-header">
+      <div class="sheet-modal-title">
+        <i class="bi bi-table" style="color:var(--accent)"></i>
+        <span id="modalSheetName">Sheet</span>
+        <span id="modalSheetMeta" style="font-size:0.75rem;color:var(--text-muted);font-weight:400"></span>
+      </div>
+      <div class="sheet-modal-header-actions">
+        <button class="sheet-modal-expand" id="sheetModalExpandBtn" onclick="toggleSheetModalExpand()" title="Panua/punguza dirisha">
+          <i class="bi bi-arrows-fullscreen"></i>
+        </button>
+        <button class="sheet-modal-close" onclick="closeSheetModal()"><i class="bi bi-x"></i></button>
+      </div>
+    </div>
+
+    <div class="sheet-modal-body" id="modalSheetBody">
+      <!-- preview table injected here -->
+    </div>
+    <div class="sheet-modal-footer">
+      <textarea id="sheetPrompt" rows="2" placeholder="Uliza swali kuhusu sheet hii (au zote)...&#10;Mfano: Nionyeshe jumla ya mauzo kwa kila mkoa"></textarea>
+      <button class="sheet-modal-send" onclick="sendSheetPrompt()"><i class="bi bi-send-fill"></i></button>
+    </div>
+  </div>
+</div>
+
+<!-- Upload Progress -->
+<div class="upload-progress" id="uploadProgress">
+  <div class="progress-label"><i class="bi bi-cloud-upload"></i> Inapakia faili...</div>
+  <div class="progress-bar-wrapper"><div class="progress-bar-fill"></div></div>
+</div>
+
+<!-- Toast container -->
+<div class="toast-container" id="toastContainer"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+  // ── THEME (dark default, light optional) ──
+  function initTheme() {
+    let saved = null;
+    try { saved = localStorage.getItem('softriver-theme'); } catch (e) {}
+    if (saved === 'light') {
+      document.body.classList.add('light-theme');
+    }
+    // saved === 'dark' or null/unset -> stay on default dark, no class needed
+  }
+  function toggleTheme() {
+    const isLight = document.body.classList.toggle('light-theme');
+    try { localStorage.setItem('softriver-theme', isLight ? 'light' : 'dark'); } catch (e) {}
+  }
+  initTheme();
+
+  // ── STATE ──
+  let isProcessing = false;
+  let allSheets = [];       // [{name, rows, cols, columns, sample}]
+  let activeSheetName = null;
+  let replyToMsgId = null;
+  let replyToText = null;
+  const messageStore = {}; // msgId -> plain text snippet, used by the reply button (avoids unsafe inline-HTML quoting)
+
+  // ── TEXTAREA AUTO-RESIZE ──
+  const chatInput = document.getElementById('chatInput');
+  chatInput.addEventListener('input', function () {
+    this.style.height = 'auto';
+    this.style.height = Math.min(this.scrollHeight, 120) + 'px';
+  });
+  chatInput.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); }
+  });
+
+  const sheetPromptEl = document.getElementById('sheetPrompt');
+  sheetPromptEl.addEventListener('keydown', function(e) {
+    if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendSheetPrompt(); }
+  });
+
+  // ── DRAG & DROP ──
+  const uploadZone = document.getElementById('uploadZone');
+  uploadZone.addEventListener('dragover', e => { e.preventDefault(); uploadZone.classList.add('drag-over'); });
+  uploadZone.addEventListener('dragleave', () => uploadZone.classList.remove('drag-over'));
+  uploadZone.addEventListener('drop', e => {
+    e.preventDefault(); uploadZone.classList.remove('drag-over');
+    const file = e.dataTransfer.files[0];
+    if (file) handleFile(file);
+  });
+  document.getElementById('fileInput').addEventListener('change', e => {
+    if (e.target.files[0]) handleFile(e.target.files[0]);
+  });
+
+  // ── UPLOAD ──
+  function handleFile(file) {
+    const allowed = ['xlsx', 'xls', 'csv'];
+    const ext = file.name.split('.').pop().toLowerCase();
+    if (!allowed.includes(ext)) {
+      showToast('Hitilafu', 'Faili lazima liwe .xlsx, .xls au .csv', 'danger'); return;
+    }
+    const formData = new FormData();
+    formData.append('file', file);
+    document.getElementById('uploadProgress').classList.add('show');
+    document.getElementById('statusBadge').textContent = 'Inapakia...';
+    fetch('/upload', { method: 'POST', body: formData })
+      .then(r => r.json())
+      .then(data => {
+        document.getElementById('uploadProgress').classList.remove('show');
+        if (data.error) {
+          showToast('Hitilafu', data.error, 'danger');
+          document.getElementById('statusBadge').textContent = 'Hitilafu';
+        } else {
+          onFileLoaded(data);
+        }
+      })
+      .catch(() => {
+        document.getElementById('uploadProgress').classList.remove('show');
+        showToast('Hitilafu', 'Tatizo la mtandao', 'danger');
+      });
+  }
+
+  function onFileLoaded(data) {
+    document.getElementById('statusBadge').textContent = 'Faili Imepakiwa ✓';
+    document.getElementById('statusBadge').className = 'pill-badge green';
+
+    document.getElementById('fileName').textContent = data.filename;
+    document.getElementById('fileSheets').textContent = `${data.sheets.length} sheet(s) · Tayari`;
+    document.getElementById('fileInfo').classList.add('show');
+
+    allSheets = data.sheets;
+    renderSheetsList(allSheets);
+
+    document.getElementById('sheetCount').textContent = `(${data.sheets.length})`;
+    document.getElementById('sheetsSection').style.display = 'block';
+    document.getElementById('quickSection').style.display = 'block';
+    document.getElementById('clearSection').style.display = 'block';
+
+    chatInput.disabled = false;
+    document.getElementById('sendBtn').disabled = false;
+    chatInput.placeholder = 'Uliza swali lolote kuhusu data yako...';
+    chatInput.focus();
+    document.getElementById('welcomeState').style.display = 'none';
+
+    appendMessage('assistant', null, {
+      type: 'text',
+      content: `✅ Faili **${data.filename}** limepakiwa kikamilifu!\n\nNina sheets ${data.sheets.length}: ${data.sheets.map(s => `**${s.name}** (${s.rows.toLocaleString()} safu × ${s.cols} safu wima)`).join(', ')}.\n\nBonyeza sheet yoyote upande wa kushoto kuiona, au uliza swali hapa chini.`,
+      summary: ''
+    }, null);
+
+    showToast('Imefanikiwa', `Faili "${data.filename}" limepakiwa`, 'success');
+  }
+
+  // ── SHEET LIST ──
+  function renderSheetsList(sheets) {
+    const list = document.getElementById('sheetsList');
+    list.innerHTML = '';
+    if (!sheets.length) {
+      list.innerHTML = '<div style="font-size:0.78rem;color:var(--text-muted);text-align:center;padding:10px">Hakuna sheet zilizopatikana</div>';
+      return;
+    }
+    sheets.forEach(s => {
+      const div = document.createElement('div');
+      div.className = 'sheet-item' + (s.name === activeSheetName ? ' active' : '');
+      div.dataset.sheetName = s.name;
+      div.innerHTML = `
+        <div class="sheet-name"><i class="bi bi-table"></i> ${escapeHtml(s.name)}</div>
+        <div class="sheet-meta">${s.rows.toLocaleString()} safu × ${s.cols} safu wima</div>
+        <div class="sheet-cols">${(s.columns || []).slice(0,5).map(c=>escapeHtml(c)).join(', ')}${(s.columns||[]).length > 5 ? '...' : ''}</div>`;
+      div.addEventListener('click', () => openSheetModal(s.name));
+      list.appendChild(div);
+    });
+  }
+
+  function filterSheets() {
+    const q = document.getElementById('sheetSearch').value.toLowerCase().trim();
+    const filtered = q ? allSheets.filter(s => s.name.toLowerCase().includes(q) || (s.columns||[]).some(c=>c.toLowerCase().includes(q))) : allSheets;
+    renderSheetsList(filtered);
+  }
+
+  // ── SHEET MODAL ──
+  let modalColumns = [];     // columns of currently open sheet
+  let modalRowQuery = '';    // current search query inside modal
+  let rowSearchDebounce = null;
+
+  function openSheetModal(sheetName) {
+    activeSheetName = sheetName;
+    modalRowQuery = '';
+    // Update active state in sidebar
+    document.querySelectorAll('.sheet-item').forEach(el => {
+      el.classList.toggle('active', el.dataset.sheetName === sheetName);
+    });
+    document.getElementById('modalSheetName').textContent = sheetName;
+    document.getElementById('modalSheetBody').innerHTML = '<div style="color:var(--text-muted);font-size:0.85rem;padding:20px;text-align:center"><i class="bi bi-hourglass-split"></i> Inapakia preview...</div>';
+    document.getElementById('sheetModal').classList.add('show');
+    document.getElementById('sheetPrompt').value = '';
+
+    // Find sheet info
+    const info = allSheets.find(s => s.name === sheetName);
+    if (info) {
+      document.getElementById('modalSheetMeta').textContent = `· ${info.rows.toLocaleString()} safu × ${info.cols} safu wima`;
+    }
+
+    loadSheetRows(sheetName, '');
+  }
+
+  function loadSheetRows(sheetName, query) {
+    // Use /sheet_search for both the default view (empty query) and filtered search,
+    // since it returns row indexes (__idx__) needed for editing.
+    fetch('/sheet_search', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ sheet: sheetName, query: query || '' })
+    })
+    .then(r => {
+      if (r.status === 404) {
+        // Server is likely running an older app.py without the new /sheet_search route.
+        return loadSheetRowsFallback(sheetName, query);
+      }
+      if (!r.ok) {
+        throw new Error(`Server jibu ${r.status} ${r.statusText}`);
+      }
+      return r.json().then(data => {
+        if (data.error) {
+          document.getElementById('modalSheetBody').innerHTML = `<div style="color:var(--danger);font-size:0.85rem;padding:20px">${escapeHtml(data.error)}</div>`;
+        } else {
+          modalColumns = data.columns || [];
+          renderSheetPreview(data, query);
+        }
+      });
+    })
+    .catch(err => {
+      document.getElementById('modalSheetBody').innerHTML = `<div style="color:var(--danger);font-size:0.85rem;padding:20px">Tatizo la mtandao${err && err.message ? ' — ' + escapeHtml(err.message) : ''}<br><span style="color:var(--text-muted);font-size:0.75rem">Hakikisha server ya Flask imewashwa upya na ina toleo jipya la app.py</span></div>`;
+    });
+  }
+
+  // Fallback for older server versions that don't have /sheet_search /sheet_row_update /sheet_row_insert yet.
+  // Uses the original /sheet_preview endpoint (shows first 10 rows only, search/edit disabled).
+  function loadSheetRowsFallback(sheetName, query) {
+    return fetch('/sheet_preview', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ sheet: sheetName })
+    })
+    .then(r => r.json())
+    .then(data => {
+      if (data.error) {
+        document.getElementById('modalSheetBody').innerHTML = `<div style="color:var(--danger);font-size:0.85rem;padding:20px">${escapeHtml(data.error)}</div>`;
+        return;
+      }
+      const rows = (data.sample || []).map(r => { if (r.__idx__ === undefined) r.__idx__ = -1; return r; });
+      modalColumns = data.columns || [];
+      document.getElementById('modalSheetBody').innerHTML =
+        `<div style="background:rgba(245,158,11,0.1);border:1px solid rgba(245,158,11,0.3);color:var(--warning);font-size:0.75rem;padding:8px 12px;border-radius:8px;margin-bottom:10px">
+          <i class="bi bi-exclamation-triangle"></i> Server inatumia toleo la zamani — tafuta/hariri haijawezekana. Wezesha upya (restart) server na app.py mpya.
+        </div>`;
+      renderSheetPreview({ columns: modalColumns, rows, total_matches: rows.length, total_rows: data.rows }, '');
+    });
+  }
+
+  function renderSheetPreview(data, query) {
+    const { columns, rows, total_matches, total_rows } = data;
+    modalColumns = columns || [];
+
+    let infoLine = query
+      ? `Matokeo ${total_matches.toLocaleString()} kati ya safu ${total_rows.toLocaleString()} (kutafuta "${escapeHtml(query)}")`
+      : `Inaonyesha safu ${Math.min(rows.length, total_rows).toLocaleString()} kati ya ${total_rows.toLocaleString()} zilizopo`;
+    if (!query && total_rows > rows.length) infoLine += ' — tafuta ili kupata zaidi';
+
+    let html = `
+      <div class="sheet-modal-toolbar">
+        <div class="row-search">
+          <input type="text" id="rowSearchInput" placeholder="Tafuta ndani ya sheet hii..." value="${escapeHtml(query || '')}" oninput="onRowSearchInput()"/>
+          <i class="bi bi-search search-icon"></i>
+        </div>
+        <button class="add-row-btn" onclick="addNewRow()"><i class="bi bi-plus-lg"></i> Ongeza Row Mpya</button>
+      </div>
+      <div style="font-size:0.75rem;color:var(--text-muted);margin-bottom:10px">${infoLine}</div>
+      <div class="preview-table-wrap"><table class="preview-table" id="previewTable"><thead><tr>`;
+    (columns || []).forEach(c => { html += `<th>${escapeHtml(String(c))}</th>`; });
+    html += '<th style="width:1%"></th></tr></thead><tbody>';
+    (rows || []).forEach(row => {
+      html += `<tr data-row-idx="${row.__idx__}" ondblclick="startRowEdit(this)">`;
+      (columns || []).forEach(c => { html += `<td data-col="${escapeHtml(c)}">${escapeHtml(String(row[c] ?? ''))}</td>`; });
+      html += '<td></td></tr>';
+    });
+    html += '</tbody></table></div>';
+    html += '<div class="row-hint"><i class="bi bi-info-circle"></i> Bonyeza mara mbili (double-click) kwenye row kuihariri</div>';
+    document.getElementById('modalSheetBody').innerHTML = html;
+
+    // Re-focus search input if it was being typed in
+    if (query) {
+      const input = document.getElementById('rowSearchInput');
+      if (input) { input.focus(); input.setSelectionRange(input.value.length, input.value.length); }
+    }
+  }
+
+  function onRowSearchInput() {
+    const q = document.getElementById('rowSearchInput').value.trim();
+    modalRowQuery = q;
+    clearTimeout(rowSearchDebounce);
+    rowSearchDebounce = setTimeout(() => {
+      loadSheetRows(activeSheetName, q);
+    }, 350);
+  }
+
+  // ── ROW EDIT ──
+  function startRowEdit(trEl) {
+    if (trEl.classList.contains('editing-row')) return;
+    // Cancel any other row currently being edited
+    document.querySelectorAll('#previewTable tr.editing-row').forEach(cancelRowEdit);
+
+    trEl.classList.add('editing-row');
+    const rowIdx = trEl.dataset.rowIdx;
+    const cells = trEl.querySelectorAll('td[data-col]');
+    cells.forEach(td => {
+      const currentVal = td.textContent;
+      td.dataset.original = currentVal;
+      td.classList.add('editing');
+      td.innerHTML = `<input type="text" value="${escapeHtml(currentVal)}"/>`;
+    });
+    const actionsTd = trEl.querySelector('td:last-child');
+    actionsTd.innerHTML = `<div class="row-edit-actions">
+      <button class="row-edit-btn save" onclick="saveRowEdit(this)" title="Hifadhi"><i class="bi bi-check-lg"></i></button>
+      <button class="row-edit-btn cancel" onclick="cancelRowEditBtn(this)" title="Ghairi"><i class="bi bi-x-lg"></i></button>
+    </div>`;
+    const firstInput = trEl.querySelector('input');
+    if (firstInput) firstInput.focus();
+  }
+
+  function cancelRowEditBtn(btn) {
+    const trEl = btn.closest('tr');
+    if (trEl.classList.contains('new-row')) { trEl.remove(); return; }
+    cancelRowEdit(trEl);
+  }
+
+  function cancelRowEdit(trEl) {
+    trEl.classList.remove('editing-row');
+    const cells = trEl.querySelectorAll('td.editing');
+    cells.forEach(td => {
+      td.classList.remove('editing');
+      td.textContent = td.dataset.original ?? '';
+    });
+    const actionsTd = trEl.querySelector('td:last-child');
+    if (actionsTd) actionsTd.innerHTML = '';
+  }
+
+  function saveRowEdit(btn) {
+    const trEl = btn.closest('tr');
+    const isNew = trEl.classList.contains('new-row');
+    const values = {};
+    trEl.querySelectorAll('td[data-col]').forEach(td => {
+      const col = td.dataset.col;
+      const input = td.querySelector('input');
+      values[col] = input ? input.value : '';
+    });
+
+    const endpoint = isNew ? '/sheet_row_insert' : '/sheet_row_update';
+    const payload = isNew
+      ? { sheet: activeSheetName, values }
+      : { sheet: activeSheetName, row_index: trEl.dataset.rowIdx, values };
+
+    btn.disabled = true;
+    fetch(endpoint, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    })
+    .then(r => r.json())
+    .then(data => {
+      if (data.error) {
+        showToast('Hitilafu', data.error, 'danger');
+        btn.disabled = false;
+        return;
+      }
+      showToast('Imehifadhiwa', isNew ? 'Row mpya imeongezwa' : 'Mabadiliko yamehifadhiwa', 'success');
+      // Refresh the row list (and sidebar row counts) to reflect the change
+      loadSheetRows(activeSheetName, modalRowQuery);
+      refreshSheetMeta(activeSheetName);
+    })
+    .catch(() => {
+      showToast('Hitilafu', 'Tatizo la mtandao', 'danger');
+      btn.disabled = false;
+    });
+  }
+
+  function addNewRow() {
+    const tbody = document.querySelector('#previewTable tbody');
+    if (!tbody) return;
+    // Cancel any row already being edited
+    document.querySelectorAll('#previewTable tr.editing-row').forEach(cancelRowEdit);
+
+    const tr = document.createElement('tr');
+    tr.className = 'editing-row new-row';
+    let html = '';
+    modalColumns.forEach(c => {
+      html += `<td data-col="${escapeHtml(c)}" class="editing"><input type="text" value=""/></td>`;
+    });
+    html += `<td><div class="row-edit-actions">
+      <button class="row-edit-btn save" onclick="saveRowEdit(this)" title="Hifadhi"><i class="bi bi-check-lg"></i></button>
+      <button class="row-edit-btn cancel" onclick="cancelRowEditBtn(this)" title="Ghairi"><i class="bi bi-x-lg"></i></button>
+    </div></td>`;
+    tr.innerHTML = html;
+    tbody.insertBefore(tr, tbody.firstChild);
+    const firstInput = tr.querySelector('input');
+    if (firstInput) firstInput.focus();
+  }
+
+  function refreshSheetMeta(sheetName) {
+    fetch('/sheet_preview', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ sheet: sheetName })
+    })
+    .then(r => r.json())
+    .then(data => {
+      if (data.error) return;
+      const info = allSheets.find(s => s.name === sheetName);
+      if (info) {
+        info.rows = data.rows;
+        document.getElementById('modalSheetMeta').textContent = `· ${info.rows.toLocaleString()} safu × ${info.cols} safu wima`;
+        renderSheetsList(allSheets);
+      }
+    })
+    .catch(() => {});
+  }
+
+  // ── EXPAND / FULLSCREEN MODAL ──
+  function toggleSheetModalExpand() {
+    const overlay = document.getElementById('sheetModal');
+    const icon = document.querySelector('#sheetModalExpandBtn i');
+    overlay.classList.toggle('expanded');
+    if (overlay.classList.contains('expanded')) {
+      icon.className = 'bi bi-fullscreen-exit';
+    } else {
+      icon.className = 'bi bi-arrows-fullscreen';
+    }
+  }
+
+  function closeSheetModal() {
+    document.getElementById('sheetModal').classList.remove('show');
+    document.getElementById('sheetModal').classList.remove('expanded');
+    document.querySelector('#sheetModalExpandBtn i').className = 'bi bi-arrows-fullscreen';
+    activeSheetName = null;
+    document.querySelectorAll('.sheet-item').forEach(el => el.classList.remove('active'));
+  }
+
+  // Close modal on overlay click
+  document.getElementById('sheetModal').addEventListener('click', function(e) {
+    if (e.target === this) closeSheetModal();
+  });
+
+  function sendSheetPrompt() {
+    const prompt = document.getElementById('sheetPrompt').value.trim();
+    if (!prompt) return;
+    const sheetContext = activeSheetName ? `[Sheet: ${activeSheetName}] ` : '';
+    closeSheetModal();
+    chatInput.value = sheetContext + prompt;
+    sendMessage();
+  }
+
+  // ── REPLY ──
+  function startReply(msgId) {
+    const text = messageStore[msgId] || '';
+    replyToMsgId = msgId;
+    replyToText = text;
+    document.getElementById('replyBannerText').textContent = text.substring(0, 80) + (text.length > 80 ? '...' : '');
+    document.getElementById('replyBanner').classList.add('show');
+    chatInput.focus();
+  }
+
+  function cancelReply() {
+    replyToMsgId = null;
+    replyToText = null;
+    document.getElementById('replyBanner').classList.remove('show');
+  }
+
+  // ── DELETE MESSAGE ──
+  function deleteMessage(msgId) {
+    const el = document.getElementById(msgId);
+    if (el) {
+      el.style.transition = 'opacity 0.2s, transform 0.2s';
+      el.style.opacity = '0';
+      el.style.transform = 'scale(0.95)';
+      setTimeout(() => el.remove(), 220);
+    }
+    delete messageStore[msgId];
+    if (replyToMsgId === msgId) cancelReply();
+  }
+
+  // ── EXPORT MESSAGE TO EXCEL ──
+  function exportMessageToExcel(msgId) {
+    const el = document.getElementById(msgId);
+    if (!el) return;
+
+    // Try to find table data in this message
+    const table = el.querySelector('.output-table');
+    if (table) {
+      const wb = XLSX.utils.book_new();
+      const ws = XLSX.utils.table_to_sheet(table);
+      XLSX.utils.book_append_sheet(wb, ws, 'Matokeo');
+      XLSX.writeFile(wb, `SoftRiver_Export_${Date.now()}.xlsx`);
+      showToast('Imefanikiwa', 'Jedwali limeexportwa kwa Excel', 'success');
+      return;
+    }
+
+    // Try stats
+    const statCards = el.querySelectorAll('.stat-card');
+    if (statCards.length) {
+      const rows = [['Kichwa', 'Thamani', 'Maelezo']];
+      statCards.forEach(card => {
+        const label = card.querySelector('.stat-label')?.textContent || '';
+        const value = card.querySelector('.stat-value')?.textContent || '';
+        const desc = card.querySelector('.stat-desc')?.textContent || '';
+        rows.push([label, value, desc]);
+      });
+      const wb = XLSX.utils.book_new();
+      const ws = XLSX.utils.aoa_to_sheet(rows);
+      XLSX.utils.book_append_sheet(wb, ws, 'Takwimu');
+      XLSX.writeFile(wb, `SoftRiver_Stats_${Date.now()}.xlsx`);
+      showToast('Imefanikiwa', 'Takwimu zimeexportwa kwa Excel', 'success');
+      return;
+    }
+
+    // Text content fallback
+    const textEl = el.querySelector('.text-content, .msg-bubble');
+    const textContent = textEl ? textEl.innerText : '';
+    const wb = XLSX.utils.book_new();
+    const ws = XLSX.utils.aoa_to_sheet([['Jibu'], [textContent]]);
+    XLSX.utils.book_append_sheet(wb, ws, 'Jibu');
+    XLSX.writeFile(wb, `SoftRiver_Text_${Date.now()}.xlsx`);
+    showToast('Imefanikiwa', 'Jibu limeexportwa kwa Excel', 'success');
+  }
+
+  // ── SEND MESSAGE ──
+  function sendMessage() {
+    if (isProcessing) return;
+    const msg = chatInput.value.trim();
+    if (!msg) return;
+
+    const replyContext = replyToText;
+    const replyId = replyToMsgId;
+    cancelReply();
+
+    isProcessing = true;
+    chatInput.value = '';
+    chatInput.style.height = 'auto';
+    document.getElementById('sendBtn').disabled = true;
+
+    appendMessage('user', msg, null, replyContext);
+    const typingId = appendTyping();
+
+    fetch('/chat', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ message: msg, reply_to: replyContext })
+    })
+    .then(r => r.json())
+    .then(data => {
+      removeTyping(typingId);
+      if (data.error) {
+        appendMessage('assistant', null, { type: 'text', content: `❌ ${data.error}`, summary: '' }, null);
+      } else {
+        appendMessage('assistant', null, data.result, null);
+      }
+    })
+    .catch(() => {
+      removeTyping(typingId);
+      appendMessage('assistant', null, { type: 'text', content: '❌ Tatizo la mtandao. Jaribu tena.', summary: '' }, null);
+    })
+    .finally(() => {
+      isProcessing = false;
+      document.getElementById('sendBtn').disabled = false;
+      chatInput.focus();
+    });
+  }
+
+  function sendQuick(text) {
+    chatInput.value = text;
+    sendMessage();
+  }
+
+  // ── RENDER MESSAGES ──
+  function appendMessage(role, text, result, replyContext) {
+    const container = document.getElementById('messagesContainer');
+    const id = 'msg-' + Date.now() + '-' + Math.floor(Math.random()*10000);
+    const div = document.createElement('div');
+    div.className = `message ${role}`;
+    div.id = id;
+
+    const avatar = role === 'user'
+      ? '<div class="msg-avatar">👤</div>'
+      : '<div class="msg-avatar">🤖</div>';
+
+    // Reply indicator
+    let replyHtml = '';
+    if (replyContext) {
+      replyHtml = `<div class="reply-indicator"><i class="bi bi-reply-fill" style="color:var(--accent)"></i> ${escapeHtml(replyContext.substring(0, 70))}${replyContext.length > 70 ? '...' : ''}</div>`;
+    }
+
+    let bubbleContent = '';
+    if (text) {
+      bubbleContent = `<div class="msg-bubble">${replyHtml}${escapeHtml(text)}</div>`;
+    } else if (result) {
+      bubbleContent = `<div class="msg-bubble">${replyHtml}${renderResult(result, id)}</div>`;
+    }
+
+    // Extract plain text for actions
+    const plainText = text || (result && (result.content || result.summary || JSON.stringify(result))) || '';
+    messageStore[id] = plainText;
+
+    // Per-message action buttons
+    let actionsHtml = '';
+    if (role === 'assistant' && result) {
+      actionsHtml = `<div class="msg-actions">
+        <button class="msg-action-btn" onclick="startReply('${id}')"><i class="bi bi-reply-fill"></i> Jibu</button>
+        <button class="msg-action-btn" onclick="exportMessageToExcel('${id}')"><i class="bi bi-file-earmark-excel"></i> Export Excel</button>
+        <button class="msg-action-btn danger" onclick="deleteMessage('${id}')"><i class="bi bi-trash"></i> Futa</button>
+      </div>`;
+    } else if (role === 'user') {
+      actionsHtml = `<div class="msg-actions" style="justify-content:flex-end">
+        <button class="msg-action-btn danger" onclick="deleteMessage('${id}')"><i class="bi bi-trash"></i> Futa</button>
+      </div>`;
+    }
+
+    div.innerHTML = `${role === 'user' ? '' : avatar}<div class="msg-content">${bubbleContent}${actionsHtml}</div>${role === 'user' ? avatar : ''}`;
+    container.appendChild(div);
+
+    if (result && (result.type === 'chart' || result.type === 'mixed')) {
+      setTimeout(() => renderCharts(result, id), 50);
+    }
+
+    scrollToBottom();
+    return id;
+  }
+
+  function renderResult(result, msgId) {
+    if (!result) return '';
+    switch (result.type) {
+      case 'table': return renderTable(result);
+      case 'chart': return renderChart(result, msgId);
+      case 'stats': return renderStats(result);
+      case 'text': return renderText(result);
+      case 'mixed': return renderMixed(result, msgId);
+      default: return `<div class="text-content">${markdownToHtml(result.content || JSON.stringify(result))}</div>`;
+    }
+  }
+
+  function renderTable(result) {
+    if (!result.headers || !result.rows) return renderText({ content: JSON.stringify(result), summary: result.summary });
+    let html = '<div class="output-table-wrapper"><table class="output-table"><thead><tr>';
+    result.headers.forEach(h => html += `<th>${escapeHtml(String(h))}</th>`);
+    html += '</tr></thead><tbody>';
+    result.rows.forEach(row => {
+      html += '<tr>';
+      row.forEach(cell => html += `<td>${escapeHtml(String(cell ?? ''))}</td>`);
+      html += '</tr>';
+    });
+    html += '</tbody></table></div>';
+    if (result.summary) html += `<div class="output-summary">${escapeHtml(result.summary)}</div>`;
+    return html;
+  }
+
+  function renderChart(result, msgId) {
+    const canvasId = `chart-${msgId}-${Date.now()}`;
+    let html = `<div class="chart-wrapper"><canvas id="${canvasId}"></canvas></div>`;
+    if (result.summary) html += `<div class="output-summary">${escapeHtml(result.summary)}</div>`;
+    window._pendingCharts = window._pendingCharts || {};
+    window._pendingCharts[canvasId] = result;
+    return html;
+  }
+
+  function renderStats(result) {
+    if (!result.metrics) return renderText({ content: JSON.stringify(result), summary: result.summary });
+    let html = '<div class="stats-grid">';
+    result.metrics.forEach(m => {
+      html += `<div class="stat-card">
+        <div class="stat-label">${escapeHtml(m.label || '')}</div>
+        <div class="stat-value">${escapeHtml(String(m.value ?? ''))}</div>
+        <div class="stat-desc">${escapeHtml(m.description || '')}</div>
+      </div>`;
+    });
+    html += '</div>';
+    if (result.summary) html += `<div class="output-summary">${escapeHtml(result.summary)}</div>`;
+    return html;
+  }
+
+  function renderText(result) {
+    const content = result.content || '';
+    let html = `<div class="text-content">${markdownToHtml(content)}</div>`;
+    if (result.summary && result.summary !== content) html += `<div class="output-summary">${escapeHtml(result.summary)}</div>`;
+    return html;
+  }
+
+  function renderMixed(result, msgId) {
+    if (!result.components) return renderText({ content: JSON.stringify(result), summary: result.summary });
+    let html = '';
+    result.components.forEach((comp, i) => {
+      const compId = `${msgId}-comp${i}`;
+      html += renderResult({ ...comp }, compId);
+    });
+    if (result.summary) html += `<div class="output-summary">${escapeHtml(result.summary)}</div>`;
+    return html;
+  }
+
+  function renderCharts(result, msgId) {
+    const pending = window._pendingCharts || {};
+    Object.keys(pending).forEach(canvasId => {
+      const canvas = document.getElementById(canvasId);
+      if (!canvas) return;
+      const data = pending[canvasId];
+      const colors = ['#4f8ef7','#7c3aed','#22c55e','#f59e0b','#ef4444','#06b6d4','#ec4899','#84cc16'];
+      const datasets = (data.datasets || []).map((ds, i) => ({
+        ...ds,
+        backgroundColor: ds.backgroundColor || (data.chart_type === 'pie' || data.chart_type === 'doughnut'
+          ? colors : colors[i % colors.length] + '99'),
+        borderColor: ds.borderColor || colors[i % colors.length],
+        borderWidth: 2, tension: 0.4,
+        pointBackgroundColor: colors[i % colors.length],
+      }));
+      new Chart(canvas, {
+        type: data.chart_type || 'bar',
+        data: { labels: data.labels || [], datasets },
+        options: {
+          responsive: true, maintainAspectRatio: true,
+          plugins: { legend: { labels: { color: '#8b9cbd', font: { family: 'Inter', size: 11 } } } },
+          scales: (data.chart_type === 'pie' || data.chart_type === 'doughnut') ? {} : {
+            x: { ticks: { color: '#8b9cbd' }, grid: { color: 'rgba(79,142,247,0.06)' } },
+            y: { ticks: { color: '#8b9cbd' }, grid: { color: 'rgba(79,142,247,0.08)' } }
+          }
+        }
+      });
+      delete pending[canvasId];
+    });
+  }
+
+  // ── TYPING INDICATOR ──
+  function appendTyping() {
+    const container = document.getElementById('messagesContainer');
+    const id = 'typing-' + Date.now();
+    const div = document.createElement('div');
+    div.className = 'message assistant'; div.id = id;
+    div.innerHTML = `<div class="msg-avatar">🤖</div><div class="msg-content"><div class="msg-bubble"><div class="typing-indicator"><div class="typing-dot"></div><div class="typing-dot"></div><div class="typing-dot"></div></div></div></div>`;
+    container.appendChild(div);
+    scrollToBottom();
+    return id;
+  }
+
+  function removeTyping(id) {
+    const el = document.getElementById(id);
+    if (el) el.remove();
+  }
+
+  // ── CLEAR ALL ──
+  function clearChat() {
+    fetch('/clear', { method: 'POST' }).then(() => {
+      document.getElementById('messagesContainer').querySelectorAll('.message').forEach(m => m.remove());
+      showToast('Imefutwa', 'Mazungumzo yamesafishwa', 'success');
+    });
+  }
+
+  // ── HELPERS ──
+  function scrollToBottom() {
+    const c = document.getElementById('messagesContainer');
+    setTimeout(() => c.scrollTop = c.scrollHeight, 50);
+  }
+
+  function escapeHtml(str) {
+    return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+
+  function markdownToHtml(text) {
+    return text
+      .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+      .replace(/\*(.*?)\*/g, '<em>$1</em>')
+      .replace(/`(.*?)`/g, '<code style="background:var(--bg-input);padding:2px 6px;border-radius:4px;font-size:0.85em;font-family:JetBrains Mono,monospace">$1</code>')
+      .replace(/^### (.+)$/gm, '<h6 style="color:var(--accent);margin:10px 0 4px">$1</h6>')
+      .replace(/^## (.+)$/gm, '<h5 style="color:var(--accent);margin:12px 0 6px">$1</h5>')
+      .replace(/^# (.+)$/gm, '<h4 style="color:var(--text-primary);margin:12px 0 6px">$1</h4>')
+      .replace(/^- (.+)$/gm, '<li>$1</li>')
+      .replace(/(<li>.*<\/li>)/gs, '<ul style="padding-left:18px;margin:6px 0">$1</ul>')
+      .replace(/\n/g, '<br>');
+  }
+
+  function showToast(title, message, type) {
+    const id = 'toast-' + Date.now();
+    const bg = type === 'success' ? '#22c55e' : type === 'danger' ? '#ef4444' : '#4f8ef7';
+    const html = `<div id="${id}" class="toast align-items-center border-0 text-white" style="background:${bg};margin-bottom:8px" role="alert">
+      <div class="d-flex">
+        <div class="toast-body"><strong>${title}:</strong> ${message}</div>
+        <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button>
+      </div></div>`;
+    document.getElementById('toastContainer').insertAdjacentHTML('beforeend', html);
+    const toastEl = document.getElementById(id);
+    new bootstrap.Toast(toastEl, { delay: 3500 }).show();
+    toastEl.addEventListener('hidden.bs.toast', () => toastEl.remove());
+  }
+</script>
+</body>
+</html>
